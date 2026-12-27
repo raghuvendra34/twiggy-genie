@@ -22,6 +22,12 @@
 
 **Twiggy Genie** turns a 6-city food commerce platform (**120 restaurants · 3,000 dishes**) into an AI-native ordering system where **external assistants** (Claude Desktop, Cursor, MCP Inspector, automated graders) and **Twiggy's own streaming web agent** execute against the **exact same authenticated Streamable HTTP MCP server (`/mcp`)** with **code-enforced safety guardrails**.
 
+### 🎁 Bonus Capabilities Included
+- **🎙️ Voice Ordering (Speech In & Out):** Mic button in Genie Chat using Web Speech API (`en-IN` / Hinglish) with **Groq `whisper-large-v3-turbo`** server transcription fallback (`POST /api/voice/transcribe`), plus toggleable spoken replies via Web Speech Synthesis.
+- **🗣️ Hinglish Support:** Native understanding of Hindi-English code-mixed requests (*"kuch teekha ₹300 ke andar laao"*) + quick starter chip.
+- **👥 Shared-Link Group Orders (`/group/[code]`):** Click **Group** in the Live Cart to generate a shareable link where friends add items **without logging in**; host checkout automatically enforces host diet & allergen guardrails before `preview_order` → `place_order`.
+- **🌦️ Time-of-Day & Live Weather Suggestions:** Real-time Open-Meteo city weather + time-slot craving chips injected into Genie's suggestions and prompt context.
+
 | Live Endpoint | Purpose |
 |---|---|
 | **[`https://twiggy-genie-three-neon.vercel.app`](https://twiggy-genie-three-neon.vercel.app)** | Neo-editorial Genie Chat, live cart, preference memory, and SSE order tracker |

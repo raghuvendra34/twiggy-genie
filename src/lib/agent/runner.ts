@@ -5,6 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { type ToolTraceEntry, type UserProfile } from "@/lib/domain/types";
 import { createTwiggyMcpServer } from "@/lib/mcp/server";
 import { getTimeOfDayContext } from "@/lib/services/preference.service";
+import { getCityWeather } from "@/lib/services/weather.service";
 import {
   type LlmMessage,
   type LlmToolDefinition,
@@ -150,8 +151,9 @@ export async function runGenieAgentTurn(options: {
     }));
 
     const { slot } = getTimeOfDayContext();
+    const weather = await getCityWeather(options.user.city, options.user.lat, options.user.lng);
     const messages: LlmMessage[] = [
-      { role: "system", content: buildGenieSystemPrompt(options.user, slot) },
+      { role: "system", content: buildGenieSystemPrompt(options.user, slot, weather.summary) },
       ...options.history.slice(-16).map((m) => ({
         role: m.role,
         content: m.content,

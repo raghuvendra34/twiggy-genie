@@ -1,7 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, Clock, MapPin, Minus, Plus, ShieldCheck, ShoppingBag, Trash2 } from "lucide-react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  Clock,
+  Copy,
+  MapPin,
+  Minus,
+  Plus,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  Users,
+} from "lucide-react";
 import {
   type ClientCart,
   type ClientOrder,
@@ -22,6 +34,8 @@ export function CartPanel({
   const [highValueAck, setHighValueAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [groupCode, setGroupCode] = useState<string | null>(null);
+  const [copiedGroup, setCopiedGroup] = useState(false);
 
   async function updateQty(dishId: string, nextQty: number) {
     setBusy(true);
@@ -56,6 +70,30 @@ export function CartPanel({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function handleCreateGroup() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiFetch<{ group: { code: string } }>("/api/group-orders", {
+        method: "POST",
+        body: JSON.stringify({ seed_from_cart: true }),
+      });
+      setGroupCode(res.group.code);
+      setCopiedGroup(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not start group order.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyGroupLink() {
+    if (!groupCode || typeof window === "undefined") return;
+    await navigator.clipboard.writeText(`${window.location.origin}/group/${groupCode}`);
+    setCopiedGroup(true);
+    setTimeout(() => setCopiedGroup(false), 1800);
   }
 
   async function handlePreview() {
@@ -112,18 +150,52 @@ export function CartPanel({
             </span>
           )}
         </div>
-        {cart && cart.items.length > 0 && (
+        <div className="flex items-center gap-1.5">
           <button
             type="button"
             disabled={busy}
-            onClick={handleClear}
-            className="flex items-center gap-1 border border-[var(--ink)] bg-white px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] hover:bg-[var(--rose-soft)]"
+            onClick={handleCreateGroup}
+            className="flex items-center gap-1 border border-[var(--ink)] bg-white px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] hover:bg-[var(--mustard)]"
+            title="Start a shared group order link for friends"
           >
-            <Trash2 className="h-3 w-3" />
-            Clear
+            <Users className="h-3 w-3" />
+            Group
           </button>
-        )}
+          {cart && cart.items.length > 0 && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={handleClear}
+              className="flex items-center gap-1 border border-[var(--ink)] bg-white px-2 py-0.5 text-[11px] font-bold text-[var(--ink)] hover:bg-[var(--rose-soft)]"
+            >
+              <Trash2 className="h-3 w-3" />
+              Clear
+            </button>
+          )}
+        </div>
       </div>
+
+      {groupCode && (
+        <div className="border-b-2 border-[var(--ink)] bg-[var(--mustard)] px-3.5 py-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2 font-bold">
+            <span>Share link with friends ({groupCode})</span>
+            <button
+              type="button"
+              onClick={copyGroupLink}
+              className="flex items-center gap-1 border border-[var(--ink)] bg-white px-2 py-0.5 text-[10px]"
+            >
+              <Copy className="h-3 w-3" />
+              {copiedGroup ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <Link
+            href={`/group/${groupCode}`}
+            className="mt-1 inline-block font-mono-ui text-[11px] font-bold underline"
+          >
+            Open /group/{groupCode} →
+          </Link>
+        </div>
+      )}
 
       <div className="twiggy-scroll flex-1 overflow-y-auto p-4">
         {!cart || cart.items.length === 0 ? (
@@ -133,7 +205,7 @@ export function CartPanel({
               Your cart is empty
             </p>
             <p className="mt-1 text-xs text-[var(--ink-muted)]">
-              Ask Genie to find dishes or browse restaurants to add items.
+              Ask Genie, browse restaurants, or click <strong>Group</strong> to invite friends.
             </p>
           </div>
         ) : (

@@ -106,9 +106,12 @@ export function getConfig(): AppConfig {
       ? parsed.PGLITE_PATH
       : path.resolve(process.cwd(), parsed.PGLITE_PATH);
 
+  const forceInMemoryTestDb =
+    parsed.PGLITE_PATH === "memory://" || process.env.VITEST === "true";
+
   return {
-    databaseUrl: parsed.DATABASE_URL,
-    pglitePath: resolvedPglitePath,
+    databaseUrl: forceInMemoryTestDb ? undefined : parsed.DATABASE_URL,
+    pglitePath: forceInMemoryTestDb ? "memory://" : resolvedPglitePath,
     llmProvider: parsed.LLM_PROVIDER,
     llmModel: parsed.LLM_MODEL ?? DEFAULT_MODELS[parsed.LLM_PROVIDER],
     apiKeys: {

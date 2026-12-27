@@ -154,6 +154,29 @@ CREATE TABLE IF NOT EXISTS chat_messages (
   created_at BIGINT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS chat_messages_session_idx ON chat_messages(session_id);
+
+CREATE TABLE IF NOT EXISTS group_orders (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  host_user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  restaurant_id TEXT REFERENCES restaurants(id),
+  title TEXT NOT NULL DEFAULT 'Group Food Order',
+  status TEXT NOT NULL DEFAULT 'OPEN',
+  order_id TEXT REFERENCES orders(id),
+  expires_at BIGINT NOT NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_orders_host_idx ON group_orders(host_user_id);
+
+CREATE TABLE IF NOT EXISTS group_order_items (
+  id TEXT PRIMARY KEY,
+  group_order_id TEXT NOT NULL REFERENCES group_orders(id) ON DELETE CASCADE,
+  participant_name TEXT NOT NULL,
+  dish_id TEXT NOT NULL REFERENCES dishes(id),
+  quantity INTEGER NOT NULL,
+  created_at BIGINT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_order_items_group_idx ON group_order_items(group_order_id);
 `;
 
 export type AppDatabase = NodePgDatabase<typeof schema>;

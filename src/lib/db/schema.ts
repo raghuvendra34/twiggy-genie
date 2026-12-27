@@ -223,3 +223,38 @@ export const chatMessages = pgTable(
   },
   (t) => [index("chat_messages_session_idx").on(t.sessionId)],
 );
+
+export const groupOrders = pgTable(
+  "group_orders",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    hostUserId: text("host_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    restaurantId: text("restaurant_id").references(() => restaurants.id),
+    title: text("title").notNull().default("Group Food Order"),
+    status: text("status").notNull().default("OPEN"),
+    orderId: text("order_id").references(() => orders.id),
+    expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("group_orders_host_idx").on(t.hostUserId)],
+);
+
+export const groupOrderItems = pgTable(
+  "group_order_items",
+  {
+    id: text("id").primaryKey(),
+    groupOrderId: text("group_order_id")
+      .notNull()
+      .references(() => groupOrders.id, { onDelete: "cascade" }),
+    participantName: text("participant_name").notNull(),
+    dishId: text("dish_id")
+      .notNull()
+      .references(() => dishes.id),
+    quantity: integer("quantity").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (t) => [index("group_order_items_group_idx").on(t.groupOrderId)],
+);

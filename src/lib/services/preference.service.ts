@@ -2,11 +2,16 @@ import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db";
 import { orderItems, orders, restaurants } from "@/lib/db/schema";
 import { type UserProfile } from "@/lib/domain/types";
+import {
+  type WeatherContext,
+  getCityWeather,
+  getWeatherSuggestionChip,
+} from "./weather.service";
 
 export interface SuggestionChip {
   label: string;
   prompt: string;
-  kind: "usual" | "time_of_day" | "quick_filter" | "hinglish";
+  kind: "usual" | "time_of_day" | "quick_filter" | "hinglish" | "weather";
 }
 
 export function getTimeOfDayContext(hour = new Date().getHours()): {
@@ -83,6 +88,7 @@ export function getTimeOfDayContext(hour = new Date().getHours()): {
 
 export async function getSuggestionsForUser(user: UserProfile): Promise<{
   slot: string;
+  weather: WeatherContext;
   usuals: Array<{
     restaurant_id: string;
     restaurant_name: string;
@@ -93,12 +99,15 @@ export async function getSuggestionsForUser(user: UserProfile): Promise<{
   chips: SuggestionChip[];
 }> {
   const db = await getDb();
-  const userOrders = await db
-    .select()
-    .from(orders)
-    .where(eq(orders.userId, user.id))
-    .orderBy(desc(orders.createdAt))
-    .limit(20);
+  const [userOrders, weather] = await Promise.all([
+    db
+      .select()
+      .from(orders)
+      .where(eq(orders.userId, user.id))
+      .orderBy(desc(orders.createdAt))
+      .limit(20),
+    getCityWeather(user.city, user.lat, user.lng),
+  ]);
 
   const tally = new Map<
     string,
@@ -154,9 +163,11 @@ export async function getSuggestionsForUser(user: UserProfile): Promise<{
 
   return {
     slot,
+    weather,
     usuals,
     chips: [
       ...usualChips,
+      getWeatherSuggestionChip(weather),
       ...chips,
       {
         label: "High-rated biryani",
