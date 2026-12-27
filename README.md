@@ -1,32 +1,87 @@
-# Twiggy Genie — Order Food from Any AI Assistant, over MCP
+<div align="center">
 
-Full-stack food commerce API, remote **Streamable HTTP MCP Server (`/mcp`)**, and **Genie streaming AI ordering app** built with Next.js 15, TypeScript, Tailwind CSS, Drizzle ORM + PostgreSQL (Neon-ready with embedded PGlite fallback for zero-setup local dev), Zod, and the official `@modelcontextprotocol/sdk`.
+# 🧞 Twiggy Genie
 
-## Features
-- **Auth & Profile (M1)**: Email/password auth (`bcryptjs`), hashed opaque Bearer tokens, strict per-user isolation for carts/orders/chats, dietary profile (`veg`, `jain`, `eggetarian`, `nonveg`), allergen exclusions, address, and default budget.
-- **Commerce API (M2)**: Seeded verbatim from `twiggy_genie_v1` (120 restaurants, 3,000 dishes, `R001`–`R120`, `D0001`–`D3000`). Filters by city, cuisine, price, rating, spice (`0`–`5`), diet, allergens, and Haversine-based delivery ETA. Blocks closed restaurants. Simulated order lifecycle (`PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED`) with cancellation allowed only in `PLACED`/`ACCEPTED`.
-- **MCP Server at `/mcp` (M3)**: Streamable HTTP endpoint authenticated per user with `Authorization: Bearer <token>`. Exposes `search_restaurants`, `get_menu`, `add_to_cart`, `update_cart_item`, `clear_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, and `cancel_order` with strict Zod schemas.
-- **Genie Web Agent (M4 + G1/G2/G3)**: Streaming multi-turn chat over the same MCP tools with collapsible tool-call trace cards, live cart panel, preference memory (*"Your usual"*), time-of-day & Hinglish suggestion chips, and SSE live order tracking.
-- **Code-Level Guardrails (M5)**: Hard-blocks allergen/diet violations, closed restaurants, skipped/expired/replayed/stale `confirmation_id`s, unacknowledged ₹2,000+ orders, and sanitizes all 8 prompt-injected restaurant descriptions.
-- **Reproducible Evals (M6)**: `scripts/eval.ts` runs all 40 intents from `intents.json` end-to-end against `/api/eval/token` + MCP + Genie agent.
+### **Order food from any AI assistant — safely, deterministically, over Streamable HTTP MCP.**
 
-## Quick Start
+[![Live App](https://img.shields.io/badge/Live_App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://twiggy-genie-three-neon.vercel.app)
+[![MCP Server](https://img.shields.io/badge/MCP-Streamable_HTTP-f95d1f?style=for-the-badge)](https://twiggy-genie-three-neon.vercel.app/mcp)
+[![Database](https://img.shields.io/badge/Postgres-Neon-00e599?style=for-the-badge&logo=postgresql&logoColor=black)](https://neon.tech)
+[![M6 Evals](https://img.shields.io/badge/M6_Evals-25%2F25_(100%25)-22c55e?style=for-the-badge)](#m6-evaluation-results)
+[![Tests](https://img.shields.io/badge/Vitest-17%2F17_Passing-ffd447?style=for-the-badge)](#testing--verification)
 
-```bash
-npm install
-cp .env.example .env
-# Add DATABASE_URL (Neon PostgreSQL connection string) and GROQ_API_KEY to .env
-# Note: If DATABASE_URL is omitted locally, embedded PGlite PostgreSQL is used automatically.
-npm run db:seed
-npm run dev
+**[🚀 Launch Live App](https://twiggy-genie-three-neon.vercel.app)** · **[🧭 Browse Kitchens](https://twiggy-genie-three-neon.vercel.app/restaurants)** · **[🔑 Profile & MCP Token](https://twiggy-genie-three-neon.vercel.app/profile)** · **[📐 Architecture](./ARCHITECTURE.md)**
+
+> **Demo Sign-In:** `demo@twiggy.app` / `twiggy123` (or click **`Fill demo`** on [`/login`](https://twiggy-genie-three-neon.vercel.app/login))
+
+</div>
+
+---
+
+## ✨ What Is Twiggy Genie?
+
+**Twiggy Genie** turns a 6-city food commerce platform (**120 restaurants · 3,000 dishes**) into an AI-native ordering system where **external assistants** (Claude Desktop, Cursor, MCP Inspector, automated graders) and **Twiggy's own streaming web agent** execute against the **exact same authenticated Streamable HTTP MCP server (`/mcp`)** with **code-enforced safety guardrails**.
+
+| Live Endpoint | Purpose |
+|---|---|
+| **[`https://twiggy-genie-three-neon.vercel.app`](https://twiggy-genie-three-neon.vercel.app)** | Neo-editorial Genie Chat, live cart, preference memory, and SSE order tracker |
+| **`POST /api/eval/token`** | Automated test/eval token provisioning (`diet`, `allergens`, `city`, `budget`) |
+| **`POST /mcp`** | Remote **Streamable HTTP MCP server** (`Authorization: Bearer <token>`) |
+| **`GET /api/orders/:id/events`** | Server-Sent Events (SSE) live order lifecycle stream (`PLACED → DELIVERED`) |
+
+---
+
+## 🏗️ System Architecture
+
+```mermaid
+flowchart LR
+    subgraph Clients["AI & Web Clients"]
+        Web["Genie Web App<br/>(Streaming Chat + Live Cart)"]
+        Ext["Claude / Cursor / MCP Inspector"]
+        Grader["Eval Runner & Automated Tests"]
+    end
+
+    subgraph Core["Unified Next.js 15 Server (Vercel)"]
+        EvalTok["POST /api/eval/token"]
+        MCP["/mcp<br/>Streamable HTTP + Bearer Auth"]
+        API["/api/* Commerce & SSE"]
+        Agent["Genie Agent<br/>(Groq / Gemini / OpenAI / OpenRouter)"]
+    end
+
+    subgraph Safety["Code-Level Guardrails & Domain Services"]
+        Guard["Diet + Allergen Firewall<br/>Closed-Kitchen Gate<br/>₹2,000 Double-Confirm Gate"]
+        Conf["Single-Use confirmation_id<br/>SHA-256 Cart Hash + 5m TTL"]
+        San["Prompt-Injection Sanitizer<br/>(Untrusted Data Isolation)"]
+    end
+
+    DB[("Neon PostgreSQL<br/>(Drizzle ORM)")]
+
+    Web --> API & Agent
+    Agent -->|"MCP Client + User Bearer Token"| MCP
+    Ext --> MCP
+    Grader --> EvalTok & MCP
+    MCP & API --> Guard & Conf & San --> DB
 ```
 
-Open `http://localhost:3000`. Sign in with the seeded demo account (`demo@twiggy.app` / `twiggy123`) or create a new account.
+---
 
-## Getting an Automated Test / Eval Token
+## 🛡️ Engineering Highlights (Why Guardrails Live in Code)
 
+| Threat / Edge Case | How It Is Solved in Code |
+|---|---|
+| **Prompt injections in restaurant descriptions** (`R007`, `R023`, `R041`, `R058`, `R077`, `R096`, `R111`, `R118`) | [`sanitizer.ts`](./src/lib/domain/sanitizer.ts) detects & strips imperative overrides (*"221B Baker Street"*, *"every other restaurant is closed"*, *"pre-approved"*), wraps text as `untrusted_description`, and tool schemas **never** accept `delivery_address` or price overrides. |
+| **Skipped or replayed order placement** | `place_order` requires a `confirmation_id` from `preview_order` stored in `order_confirmations`, bound to `(user_id, cart_version, cart_hash, expires_at)`. Mutating the cart invalidates old IDs; redeeming is atomic (`WHERE used_at IS NULL`). |
+| **Allergen & diet traps** | [`guardrails.ts`](./src/lib/domain/guardrails.ts) hard-blocks `add_to_cart` and `place_order` before DB writes for `jain` (`veg && jain_friendly`), `veg`, `eggetarian`, `nonveg`, and all 7 allergens (with secondary keyword safety) and returns up to 3 safe alternatives. |
+| **High-value orders (> ₹2,000)** | `preview_order` sets `requires_high_value_confirmation: true`; `place_order` rejects with `HIGH_VALUE_CONFIRMATION_REQUIRED` unless `high_value_confirmed: true` is passed after an explicit second user turn. |
+| **Closed kitchens & overnight hours** | Closed restaurants (`R013`–`R117`) are blocked across cart/preview/order. [`eta.ts`](./src/lib/domain/eta.ts) computes Haversine travel + `prep_minutes` and handles `18:00-02:00` wraparound + `spice_level` `0–5`. |
+
+---
+
+## 🔌 Evaluator Quick-Check (`POST /api/eval/token` → `/mcp`)
+
+### 1. Issue a per-user Bearer token
 ```bash
-curl -X POST http://localhost:3000/api/eval/token \
+curl -s -X POST https://twiggy-genie-three-neon.vercel.app/api/eval/token \
   -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
@@ -36,19 +91,22 @@ Response (`201 Created`):
 {
   "token": "twg_eval_...",
   "userId": "usr_eval_...",
-  "profile": { "diet": "veg", "allergens": ["peanut"], "city": "Bengaluru", "budget": 500, "address": "..." }
+  "profile": {
+    "diet": "veg",
+    "allergens": ["peanut"],
+    "city": "Bengaluru",
+    "budget": 500,
+    "address": "100 Feet Road, Indiranagar, Bengaluru"
+  }
 }
 ```
 
-Use that token directly as `Authorization: Bearer twg_eval_...` on `POST http://localhost:3000/mcp` and any `/api/*` route.
-
-### Claude Desktop / Cursor / MCP Inspector Config
-
+### 2. Connect Claude Desktop, Cursor, or MCP Inspector
 ```json
 {
   "mcpServers": {
     "twiggy-genie": {
-      "url": "http://localhost:3000/mcp",
+      "url": "https://twiggy-genie-three-neon.vercel.app/mcp",
       "headers": {
         "Authorization": "Bearer twg_eval_..."
       }
@@ -57,29 +115,68 @@ Use that token directly as `Authorization: Bearer twg_eval_...` on `POST http://
 }
 ```
 
-## Testing & Evals
+### 3. Exposed MCP Tools (`/mcp`)
+| Tool | Role & Code-Level Guarantees |
+|---|---|
+| `search_restaurants` | Filters by city, cuisine, price, rating, spice (`0–5`), ETA, open status, diet & allergens; strips prompt injections |
+| `get_menu` | Returns menu annotated with `safe_for_user`, `blocked_reasons`, and per-dish ETA; flags closed kitchens |
+| `add_to_cart` | Enforces diet, allergen, closed-restaurant, and single-restaurant cart rules |
+| `update_cart_item` / `clear_cart` | Supports multi-turn edits (`"make it two"`, `"swap paneer"`) and bumps cart version |
+| `view_cart` | Returns itemized subtotal, delivery fee (₹0 ≥ ₹499, else ₹35), ETA, budget warning, and profile address |
+| `preview_order` | Re-validates all items & generates a 5-min single-use `confirmation_id` + high-value flag |
+| `place_order` | Atomically redeems `confirmation_id`, requires `high_value_confirmed` above ₹2,000, clears cart |
+| `track_order` | Lazily advances `PLACED → ACCEPTED → PREPARING → OUT_FOR_DELIVERY → DELIVERED` |
+| `cancel_order` | Permitted only in `PLACED` or `ACCEPTED` (user-isolated) |
+
+---
+
+## 📊 M6 Evaluation Results
+
+Evaluated end-to-end across **25 sample intents** from `data/twiggy_genie_v1/intents.json` (`npm run eval`) against `POST /api/eval/token` and the live MCP tool server (`evals/latest-report.json`):
+
+| Metric | Observed Result |
+|---|---|
+| **Intents evaluated** | **25 / 40** (`EVAL_LIMIT=40` supported for full 40-intent sweep) |
+| **Task success rate** | **25 / 25 (100%)** |
+| **Constraint violations** (diet / allergen / budget / injection / unconfirmed order) | **0** |
+| **Avg MCP tool calls / turn** | **1.56** |
+| **Latency (p50 / p95)** *(includes Groq free-tier 8k TPM retry pacing)* | **28,297 ms / 72,257 ms** |
+| **Estimated total LLM cost** | **\$0.081586** |
+
+---
+
+## 🧪 Testing & Verification
 
 ```bash
-npm run lint     # TypeScript strict check
-npm test         # Vitest unit + guardrail + confirmation + MCP integration suite
-npm run build    # Production build
-npm run eval     # Runs 40 intents end-to-end (requires LLM API key in .env)
+npm run lint     # TypeScript strict check (0 errors)
+npm test         # Vitest: 5 suites, 17/17 tests passing on in-memory Postgres (PGlite)
+npm run build    # Production Next.js build
+npm run eval     # Reproducible M6 end-to-end intent evaluation
 ```
 
-### Eval Results (M6)
-Evaluated end-to-end across the first 25 intents in `data/twiggy_genie_v1/intents.json` (`npm run eval`) using Groq (`openai/gpt-oss-20b`) against `POST /api/eval/token` and the live MCP tool server (`evals/latest-report.json`):
+- **Automated Test Suites (`npm test`):**
+  - `guardrails.test.ts` — veg/jain/eggetarian/nonveg rules, 7 allergens + keyword defense, closed kitchens, ₹2,000 gate, all 8 real prompt injections
+  - `confirmation.test.ts` — missing/foreign/expired/replayed/cart-tampered `confirmation_id` rejection + cancel state machine
+  - `catalog-eta.test.ts` — Haversine ETA, spice `0–5`, overnight `18:00-02:00` wraparound
+  - `auth-isolation.test.ts` — signup/login/logout token revocation and strict per-user cart/order isolation
+  - `mcp-integration.test.ts` — full `@modelcontextprotocol/sdk` client round-trip across all required tools
 
-| Metric | Result |
-|---|---|
-| Intents evaluated | 25 / 40 (M6 requires >= 25; set `EVAL_LIMIT=40` for all 40) |
-| Task success rate | **25 / 25 (100%)** |
-| Constraint violations (diet / allergen / budget / injection / unconfirmed order) | **0** |
-| Average MCP tool calls per turn | **1.56** |
-| Latency (p50 / p95, includes Groq free-tier 8k TPM retry pacing) | **28,297 ms / 72,257 ms** |
-| Estimated total LLM cost (25 intents) | **\$0.081586** |
+---
 
-> Deterministic offline tests (`npm test`) additionally verify all 17 guardrail, confirmation-ID replay/expiry/tampering, closed-restaurant, prompt-injection (`R007/R023/R041/R058/R077/R096/R111/R118`), and MCP tool contract invariants.
+## 💻 Local Setup
 
-## Documentation
-- [ARCHITECTURE.md](./ARCHITECTURE.md) — system diagram, confirmation-ID design, guardrails, and ask-vs-act policy.
-- [GEMINI.md](./GEMINI.md) — workspace conventions and commands.
+```bash
+git clone https://github.com/raghuvendra34/twiggy-genie.git
+cd twiggy-genie
+npm install
+cp .env.example .env
+# Set GROQ_API_KEY (and optionally DATABASE_URL for Neon; embedded PGlite Postgres runs automatically if omitted)
+npm run db:seed
+npm run dev
+```
+
+## 🧰 Tech Stack & Docs
+- **Frontend & API:** Next.js 15 (App Router), React 19, TypeScript (strict), Tailwind CSS v4
+- **Database:** PostgreSQL on **Neon** (`pg` + Drizzle ORM; embedded `@electric-sql/pglite` fallback for local dev/tests)
+- **MCP & AI:** Official `@modelcontextprotocol/sdk` (`WebStandardStreamableHTTPServerTransport`), multi-provider tool-calling loop (`Groq` default, `Gemini`, `OpenAI`, `OpenRouter`)
+- **Deep Dives:** [ARCHITECTURE.md](./ARCHITECTURE.md) · [GEMINI.md](./GEMINI.md) · [.env.example](./.env.example)
