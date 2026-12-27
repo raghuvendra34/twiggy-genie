@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="154" height="28" role="img" aria-label="VITEST: 17/17 PASSING">
+  <rect width="62" height="28" fill="#141414"/>
+  <rect x="62" width="92" height="28" fill="#ffd447"/>
+  <text x="31" y="18" fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700">VITEST</text>
+  <text x="108" y="18" fill="#141414" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700">17/17 PASS</text>
+</svg>

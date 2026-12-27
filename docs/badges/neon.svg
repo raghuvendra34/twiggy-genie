@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="146" height="28" role="img" aria-label="POSTGRES: NEON">
+  <rect width="78" height="28" fill="#141414"/>
+  <rect x="78" width="68" height="28" fill="#00e599"/>
+  <text x="39" y="18" fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700">POSTGRES</text>
+  <text x="112" y="18" fill="#141414" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700">NEON</text>
+</svg>

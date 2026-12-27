@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="166" height="28" role="img" aria-label="MCP: STREAMABLE HTTP">
+  <rect width="46" height="28" fill="#141414"/>
+  <rect x="46" width="120" height="28" fill="#2563eb"/>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="10" font-weight="700">
+    <text x="23" y="18">MCP</text>
+    <text x="106" y="18">STREAMABLE HTTP</text>
+  </g>
+</svg>

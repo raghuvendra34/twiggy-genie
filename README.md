@@ -4,11 +4,11 @@
 
 ### **Order food from any AI assistant — safely, deterministically, over Streamable HTTP MCP.**
 
-[![Live App](https://img.shields.io/badge/Live_App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://twiggy-genie-three-neon.vercel.app)
-[![MCP Server](https://img.shields.io/badge/MCP-Streamable_HTTP-f95d1f?style=for-the-badge)](https://twiggy-genie-three-neon.vercel.app/mcp)
-[![Database](https://img.shields.io/badge/Postgres-Neon-00e599?style=for-the-badge&logo=postgresql&logoColor=black)](https://neon.tech)
-[![M6 Evals](https://img.shields.io/badge/M6_Evals-25%2F25_(100%25)-22c55e?style=for-the-badge)](#m6-evaluation-results)
-[![Tests](https://img.shields.io/badge/Vitest-17%2F17_Passing-ffd447?style=for-the-badge)](#testing--verification)
+[![Live App](./docs/badges/live.svg)](https://twiggy-genie-three-neon.vercel.app)
+[![MCP Server](./docs/badges/mcp.svg)](https://twiggy-genie-three-neon.vercel.app/mcp)
+[![Database](./docs/badges/neon.svg)](https://neon.tech)
+[![M6 Evals](./docs/badges/evals.svg)](#-m6-evaluation-results)
+[![Tests](./docs/badges/tests.svg)](#-testing--verification)
 
 **[🚀 Launch Live App](https://twiggy-genie-three-neon.vercel.app)** · **[🧭 Browse Kitchens](https://twiggy-genie-three-neon.vercel.app/restaurants)** · **[🔑 Profile & MCP Token](https://twiggy-genie-three-neon.vercel.app/profile)** · **[📐 Architecture](./ARCHITECTURE.md)**
 
