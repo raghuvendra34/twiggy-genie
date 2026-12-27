@@ -1,0 +1,13 @@
+node_modules/
+.next/
+.env
+.env.local
+data/*.sqlite
+data/*.sqlite-*
+data/pgdata/
+data/*.zip
+evals/latest-report.json
+*.log
+.DS_Store
+next-env.d.ts
+tsconfig.tsbuildinfo
